@@ -12,4 +12,5 @@ python -u eval_ais.py \
     --n_samples 500 \
     --eval_sampling_steps 300000 \
     --ema \
-    --viz_every 1000 ;
+    --viz_every 1000 \
+    "$@"

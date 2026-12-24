@@ -1,10 +1,11 @@
 #!/bin/bash
+set -e
 
 python -u pcd_ebm_ema.py \
     --dataset_name static_mnist \
     --sampler cdmala \
     --step_size 0.15 \
-    --step_size_c 0.01\
+    --step_size_c 0.01 \
     --sampling_steps 40 \
     --viz_every 100 \
     --model resnet-64 \
@@ -14,10 +15,10 @@ python -u pcd_ebm_ema.py \
     --buffer_size 10000 \
     --n_iters 50000 \
     --buffer_init mean \
-    --reinit_freq 0.0 \ 
+    --reinit_freq 0.0 \
     --base_dist \
-    --eval_every 5000 \ 
-    --eval_sampling_steps 10000 ;
+    --eval_every 5000 \
+    --eval_sampling_steps 10000
 
 
 python -u pcd_ebm_ema.py \
@@ -37,4 +38,4 @@ python -u pcd_ebm_ema.py \
     --base_dist \
     --reinit_freq 0.0 \
     --eval_every 5000 \
-    --eval_sampling_steps 10000 ;
+    --eval_sampling_steps 10000

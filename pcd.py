@@ -30,6 +30,14 @@ def l1(module):
 
 
 def main(args):
+    has_data = args.data == "mnist" or os.path.isfile(args.data_file)
+    if has_data and args.sampler == 'cdula':
+        steps = (args.cdula_step_size1, args.cdula_step_size2)
+        if any(step is None or not np.isfinite(step) or step <= 0 for step in steps):
+            raise ValueError(
+                "Ising learning with cdula needs explicit positive values for "
+                "--cdula_step_size1 and --cdula_step_size2. See docs/experiments.md."
+            )
     makedirs(args.save_dir)
     logger = open("{}/log.txt".format(args.save_dir), 'w')
 
@@ -41,16 +49,16 @@ def main(args):
     np.random.seed(args.seed)
 
     # load existing data
-    if args.data == "mnist" or os.path.isfile(args.data_file):
+    if has_data:
         my_print("loading data")
         train_loader, test_loader, plot, viz = utils.get_data(args)
     # generate the dataset
     else:
         my_print("generating data")
         data, data_model = utils.generate_data(args)
-        my_print("we have created your data, but what have you done for me lately?????")
         with open("{}/data.pkl".format(args.save_dir), 'wb') as f:
             pickle.dump(data, f)
+        my_print(f"Saved generated data to {args.save_dir}/data.pkl")
         if args.data_model == "er_ising":
             ground_truth_J = data_model.J.detach().cpu()
             with open("{}/J.pkl".format(args.save_dir), 'wb') as f:
@@ -131,6 +139,11 @@ def main(args):
             sampler = samplers.LangevinSampler(model.data_dim, 1, approx=True, fixed_proposal=False, temp=2., step_size=0.1,mh=False)
     elif args.sampler == 'cdmala':
         sampler = samplers.cLangevinSampler(model.data_dim, 1, approx=True, fixed_proposal=False, temp=2., step_size1=0.2,step_size2=0.001,mh=True)   
+    elif args.sampler == 'cdula':
+        sampler = samplers.cLangevinSampler(
+            model.data_dim, 1, approx=True, fixed_proposal=False, temp=2.,
+            step_size1=args.cdula_step_size1, step_size2=args.cdula_step_size2, mh=False
+        )
     else:
         assert "gwg-" in args.sampler
         n_hop = int(args.sampler.split('-')[1])
@@ -253,6 +266,8 @@ if __name__ == "__main__":
                         type=str, default='lattice_ising_2d')
     # mcmc
     parser.add_argument('--sampler', type=str, default='cdula')
+    parser.add_argument('--cdula_step_size1', type=float, help="Discrete step for cdula learning")
+    parser.add_argument('--cdula_step_size2', type=float, help="Continuous step for cdula learning")
     parser.add_argument('--seed', type=int, default=123456)
     parser.add_argument('--approx', action="store_true")
     parser.add_argument('--sampling_steps', type=int, default=100)

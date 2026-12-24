@@ -1,49 +1,63 @@
 # Accelerating Discrete Langevin Samplers via Continuous Intermediates
 
-This repository contains code for the paper
-[Accelerating Discrete Langevin Samplers via Continuous Intermediates](../Continuous_exploratory_Discrete_Langevin_Sampler.pdf).
+**Guangyu Li and Ruqi Zhang** · AAAI 2027 · ProML 2026 Workshop
 
-# Introduction
-We propose Continuous-exploratory Discrete Langevin Sampler (cDLS), a hybrid gradient-based sampler for discrete distributions. cDLS exploits the gradient information to explore the continuous space then samples. We theoretically prove the efficiency of cDLS by showing that without a Metropolis-Hastings correction, the asymptotic bias of cDLS is zero for log-quadratic distributions, and is small for distributions that are close to being log-quadratic. We also provide a non-asymptotic convergence and inference guarantees for general discrete distribution. With cDLS, we develop several variants of sampling algorithms, including unadjusted, Metropolis-adjusted versions, indicating the general applicability for different scenarios. We demonstrate the effectiveness of our proposed algorithm on several experiments, including the Ising model, restricted Boltzmann machines, deep energy-based model, and binary Bayesian neural network.
+[Paper](https://arxiv.org/abs/2612.09123) · [Experiment guide](docs/experiments.md) · [Sampler implementation](samplers.py) · [Citation](#citation-and-credits)
 
+cDLS takes a gradient step in continuous space before proposing a discrete update.
+The two variants are cDULA (unadjusted) and cDMALA (Metropolis-adjusted).
+Both use `cLangevinSampler` in [samplers.py](samplers.py).
 
-# Dependencies
-* [PyTorch 1.9.1](http://pytorch.org/) 
-* [torchvision 0.10.1](https://github.com/pytorch/vision/)
-
-# Usage
-## Sampling From Ising Models
-Please run
-```
-python ising_sample.py
-```
-## Sampling From Restricted Boltzmann Machines
-Please run
-```
-python rbm_sample.py
-```
-## Learning Ising Models
-Run ``bash generate_data.sh`` to generate the data, then learn the Ising model by running
-```
-python pcd.py --sampler=<SAMPLER>
-```
-* ```SAMPLER``` &mdash; Specify which sampler to use. \
-                        ``cdmala``: continuous-exploratory discrete Metropolis-adjusted Langevin algorithm; \
-                        ``cdula``: continuous-exploratory discrete unadjusted Langevin algorithm 
-
-Use ``plt_pcd`` to plot the results of log RMSE with respect to the number of iterations and the runtime.
-
-## Learning Deep EBMs
-The datasets can be found [here](https://github.com/jmtomczak/vae_vampprior/tree/master/datasets).
-
-To learn the EBM, run ``bash ebm.sh`` and to evaluate the learned EBM using AIS, run ``ais.sh``.
-
-
-## Binary Bayesian Neural Networks
-See 
-```
-./BinaryBNN
+```mermaid
+flowchart LR
+  X["Discrete state"] --> G["Continuous gradient step"]
+  G --> P["Discrete proposal"]
+  P -->|cDULA| U["Use proposal"]
+  P -->|cDMALA| M["Accept or reject"]
 ```
 
-# References
-* This repo is built upon the [GWG repo](https://github.com/wgrathwohl/GWG_release) 
+## Quick start
+
+Run from the repository root. Use Python 3.9 on a platform with wheels for
+the original PyTorch 1.9.1 and torchvision 0.10.1 releases.
+
+```bash
+python3.9 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python ising_sample.py --dim 3 --n_steps 20 --compute_gt_mean --no_ess --save_dir figs/smoke
+```
+
+This small offline check enumerates all 512 states on a 3×3 lattice and
+runs five samplers. Look for `figs/smoke/log_rmse.pdf` and `mean.png`.
+For effective sample size (ESS) and RBM sampling, also install
+`python -m pip install -r requirements-ess.txt`.
+
+## Experiments
+
+| Experiment | Entry point | Related result |
+| --- | --- | --- |
+| [Ising sampling](docs/experiments.md#ising-sampling) | `ising_sample.py` | Figure 2 |
+| [Ising learning](docs/experiments.md#ising-learning) | `generate_data.sh`, `pcd.py`, `plt_pcd.py` | Figure 9 |
+| [RBM sampling](docs/experiments.md#rbm-sampling) | `rbm_sample.py` | Figures 5–6, Table 3 |
+| [Deep energy-based models](docs/experiments.md#deep-energy-based-models) | `ebm.sh`, `ais.sh` | Table 5 |
+| [Binary Bayesian neural networks](BinaryBNN/README.md) | `BinaryBNN/bayesian_nn.py` | Table 7 |
+
+The [experiment guide](docs/experiments.md) lists inputs, output paths,
+and differences between the released settings and the paper. Run
+`python -m unittest discover -s tests -v` for offline checks.
+
+## Citation and credits
+
+```bibtex
+@article{li2026cdls,
+  title = {Accelerating Discrete Langevin Samplers via Continuous Intermediates},
+  author = {Li, Guangyu and Zhang, Ruqi},
+  journal = {arXiv preprint arXiv:2612.09123},
+  year = {2026}
+}
+```
+
+This code builds on [Gibbs With Gradients](https://github.com/wgrathwohl/GWG_release)
+and the [discrete Langevin implementation](https://github.com/ruqizhang/discrete-langevin).
+The binary network experiments use the bundled [GWG code](BinaryBNN/GWG_release/README.md).
