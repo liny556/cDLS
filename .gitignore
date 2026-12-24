@@ -8,6 +8,7 @@ __pycache__/
 /DATASETS/
 /datasets/
 /figs/
+/raw_exp_data/
 /BinaryBNN/data/
 /BinaryBNN/logs/
 /wandb/

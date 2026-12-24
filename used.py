@@ -204,7 +204,7 @@ class aLangevinSampler(nn.Module):#Like AMOGLOD
         return x_cur , rho
 
 
-class testLangevinSampler(nn.Module):##like reflected Langevin, it shows that it is unnecessary to change dimesion as many as possile.
+class testLangevinSampler(nn.Module):
     def __init__(self, dim, n_steps=10, approx=False, multi_hop=False, fixed_proposal=False, temp=2., 
                  step_size1=0.2,step_size2 = 0.2, mh=True, nc = 1, var = .01):
         super().__init__()
@@ -314,7 +314,7 @@ class testLangevinSampler(nn.Module):##like reflected Langevin, it shows that it
                 x_cur = x_delta 
         return x_cur
 
-class testLangevinSampler(nn.Module):##0.2 and 0.00004 no superior
+class testLangevinSampler(nn.Module):
     def __init__(self, dim, n_steps=10, approx=False, multi_hop=False, fixed_proposal=False, temp=2., 
                  step_size1=0.2,step_size2 = 0.2, mh=True, nc = 1, var = 1.):
         super().__init__()
@@ -509,7 +509,7 @@ class bLangevinSampler(nn.Module):##cdmala several steps
         return x_cur 
 
 
-class hLangevinSampler(nn.Module):#it works but no guarantee
+class hLangevinSampler(nn.Module):  # Experimental variant without formal guarantees.
     def __init__(self, dim, n_steps=10, approx=False, multi_hop=False, fixed_proposal=False, temp=2., step_size=0.2, mh=True, beta = .7):
         super().__init__()
         self.dim = dim
@@ -576,7 +576,7 @@ class hLangevinSampler(nn.Module):#it works but no guarantee
         return x_cur
 
 
-class sLangevinSampler(nn.Module): ##not stable althought it works
+class sLangevinSampler(nn.Module):  # Experimental variant with known stability issues.
     def __init__(self, dim, n_steps=10, approx=False, multi_hop=False, fixed_proposal=False, temp=2., 
                  step_size1=0.2,step_size2 = 0.2, mh=True, nc = 1):
         super().__init__()
@@ -693,7 +693,7 @@ class sLangevinSampler(nn.Module): ##not stable althought it works
                 x_cur = x_delta 
         return x_cur
 
-# Proposal by Expectation but fail.
+# Experimental expectation-based proposal. Use with caution.
 class ccLangevinSampler(nn.Module):
     def __init__(self, dim, n_steps=10, approx=False, multi_hop=False, fixed_proposal=False, temp=2., 
                  step_size1=0.2,step_size2 = 0.2, mh=True, decay=False,nc = 1):
