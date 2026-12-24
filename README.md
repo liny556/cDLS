@@ -8,13 +8,7 @@ cDLS takes a gradient step in continuous space before proposing a discrete updat
 The two variants are cDULA (unadjusted) and cDMALA (Metropolis-adjusted).
 Both use `cLangevinSampler` in [samplers.py](samplers.py).
 
-```mermaid
-flowchart LR
-  X["Discrete state"] --> G["Continuous gradient step"]
-  G --> P["Discrete proposal"]
-  P -->|cDULA| U["Use proposal"]
-  P -->|cDMALA| M["Accept or reject"]
-```
+[![cDLS follows the gradient from a discrete state into continuous space, constructs a discrete proposal, and updates the sample.](docs/assets/cdls-overview.png)](https://arxiv.org/html/2612.09123v1#Sx1.F1)
 
 ## Quick start
 
@@ -35,13 +29,12 @@ For effective sample size (ESS) and RBM sampling, also install
 
 ## Experiments
 
-| Experiment | Entry point | Related result |
+| Experiment | What to measure | Entry points |
 | --- | --- | --- |
-| [Ising sampling](docs/experiments.md#ising-sampling) | `ising_sample.py` | Figure 2 |
-| [Ising learning](docs/experiments.md#ising-learning) | `generate_data.sh`, `pcd.py`, `plt_pcd.py` | Figure 9 |
-| [RBM sampling](docs/experiments.md#rbm-sampling) | `rbm_sample.py` | Figures 5–6, Table 3 |
-| [Deep energy-based models](docs/experiments.md#deep-energy-based-models) | `ebm.sh`, `ais.sh` | Table 5 |
-| [Binary Bayesian neural networks](BinaryBNN/README.md) | `BinaryBNN/bayesian_nn.py` | Table 7 |
+| [Ising experiments](docs/experiments.md#ising-experiments) | Spin mean estimation and recovery of interaction weights | [Sampling](ising_sample.py) · [Data generation](generate_data.sh) · [Learning](pcd.py) · [Plots](plt_pcd.py) |
+| [RBM experiments](docs/experiments.md#rbm-experiments) | Sample quality, effective sample size and runtime | [Sampling](rbm_sample.py) |
+| [Deep EBM experiments](docs/experiments.md#deep-ebm-experiments) | Log likelihood estimated by annealed importance sampling | [Training](ebm.sh) · [Evaluation](ais.sh) |
+| [Binary Bayesian neural networks](BinaryBNN/README.md) | Training log likelihood and test error | [Training and evaluation](BinaryBNN/bayesian_nn.py) |
 
 The [experiment guide](docs/experiments.md) lists inputs, output paths,
 and differences between the released settings and the paper. Run
