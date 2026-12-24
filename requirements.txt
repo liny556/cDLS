@@ -1,0 +1,13 @@
+# Versions specified by the original README
+torch==1.9.1
+torchvision==0.10.1
+
+# Direct imports for the documented experiments
+numpy<2
+scipy
+matplotlib
+seaborn
+igraph
+tqdm
+pandas
+scikit-learn

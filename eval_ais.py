@@ -18,7 +18,20 @@ def makedirs(dirname):
         os.makedirs(dirname)
 
 
+def checkpoint_path(args):
+    return args.ckpt_path or os.path.join(
+        args.save_dir,
+        f"best_ckpt_{args.dataset_name}_{args.eval_sampler}_{args.eval_step_size}.pt",
+    )
+
+
 def main(args):
+    path = checkpoint_path(args)
+    if not os.path.isfile(path):
+        raise FileNotFoundError(
+            f"Missing {path}. Pass --ckpt_path and the matching --eval_sampler "
+            "and --eval_step_size. See docs/experiments.md."
+        )
     makedirs(args.save_dir)
     logger = open("{}/log.txt".format(args.save_dir), 'w')
 
@@ -31,6 +44,8 @@ def main(args):
 
     my_print("Loading data")
     train_loader, val_loader, test_loader, args = vamp_utils.load_dataset(args)
+    # The shared sampler factory expects the input shape under img_size.
+    args.img_size = args.input_size
     plot = lambda p, x: torchvision.utils.save_image(x.view(x.size(0),
                                                             args.input_size[0], args.input_size[1], args.input_size[2]),
                                                      p, normalize=True, nrow=int(x.size(0) ** .5))
@@ -70,9 +85,8 @@ def main(args):
     else:
         model = EBM(net)
 
-    # d = torch.load("{}/best_ckpt_{}_{}.pt".format(args.save_dir,args.eval_sampler,args.eval_step_size))
-    d = torch.load("{}/best_ckpt_{}_{}_{}.pt".format(args.save_dir,args.dataset_name,args.eval_sampler,args.eval_step_size))
-    # d = torch.load("{}/best_ckpt_{}_{}_{}_{}.pt".format(args.save_dir,args.dataset_name,args.eval_sampler,args.eval_step_size,args.sampling_steps))
+    my_print(f"Loading checkpoint {path}")
+    d = torch.load(path, map_location=device)
 
 
     if args.ema:

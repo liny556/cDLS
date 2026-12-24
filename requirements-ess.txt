@@ -1,0 +1,3 @@
+# Additional imports for effective sample sizes in Ising and RBM sampling.
+tensorflow==2.15.*
+tensorflow-probability==0.23.*

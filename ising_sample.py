@@ -7,7 +7,6 @@ import matplotlib.pyplot as plt
 import os
 import torchvision
 device = torch.device('cuda:' + str(0) if torch.cuda.is_available() else 'cpu')
-import tensorflow_probability as tfp
 import block_samplers
 import time
 import pickle
@@ -22,6 +21,8 @@ def makedirs(dirname):
 
 
 def get_ess(chain, burn_in):
+    import tensorflow_probability as tfp
+
     c = chain
     l = c.shape[0]
     bi = int(burn_in * l)
@@ -45,20 +46,47 @@ def tv(samples):
     l_dist =  np.abs((gt_probs - sample_probs)).sum()
     return l_dist
 
-def get_gt_mean(args,model):
-    dim = args.dim**2
-    A = model.J
-    b = args.bias
-    #lst=torch.tensor(list(itertools.product([-1.0, 1.0], repeat=dim))).to(device)
-    #f = lambda x: torch.exp((x @ A * x).sum(-1)  + torch.sum(b*x,dim=-1))
-    #flst = f(lst)
-    #plst = flst/torch.sum(flst)
-    #np.save("{}/gt_prob_{}_{}.npy".format(args.save_dir,args.dim,args.bias),plst.cpu().numpy())
-    #gt_mean = torch.sum(lst*plst.unsqueeze(1).expand(-1,lst.size(1)),0)
-    #torch.save(gt_mean.cpu(),"{}/gt_mean_dim{}_sigma{}_bias{}.pt".format(args.save_dir,args.dim,args.sigma,args.bias))
-    print("loading gt_mean from file")
-    gt_mean = torch.load("{}/gt_mean_dim{}_sigma{}_bias{}.pt".format(args.save_dir,args.dim,args.sigma,args.bias)).to(device)
-    print("finished loading gt_mean from file")
+@torch.no_grad()
+def exact_gt_mean(model):
+    """Enumerate all spin states, batching the original sum to bound memory."""
+    if model.data_dim > 25:
+        raise ValueError("Exact enumeration is limited to 5×5. Supply --gt_mean_path instead.")
+    print(f"Enumerating all {2 ** model.data_dim} states")
+    states = itertools.product((-1., 1.), repeat=model.data_dim)
+    weighted_sum = torch.zeros_like(model.bias, dtype=torch.float64)
+    total_weight = weighted_sum.new_zeros(())
+    while True:
+        batch = list(itertools.islice(states, 16384))
+        if not batch:
+            break
+        spins = model.bias.new_tensor(batch)
+        # LatticeIsingModel takes 0/1 inputs and computes the original spin energy.
+        weights = torch.exp(model((spins + 1.) / 2.).double())
+        weighted_sum += (spins * weights[:, None]).sum(dim=0)
+        total_weight += weights.sum()
+    return (weighted_sum / total_weight).to(model.bias.dtype)
+
+
+def get_gt_mean(args, model):
+    path = args.gt_mean_path or os.path.join(
+        args.save_dir, f"gt_mean_dim{args.dim}_sigma{args.sigma}_bias{args.bias}.pt"
+    )
+    if os.path.isfile(path):
+        print(f"Loading ground truth from {path}")
+        gt_mean = torch.load(path, map_location=device)
+    elif args.compute_gt_mean:
+        gt_mean = exact_gt_mean(model)
+    else:
+        raise FileNotFoundError(
+            f"Missing {path}. Pass --gt_mean_path with the original tensor "
+            "or use --compute_gt_mean to enumerate all states on a small lattice."
+        )
+    if (not torch.is_tensor(gt_mean) or gt_mean.shape != (model.data_dim,)
+            or not torch.isfinite(gt_mean).all()):
+        raise ValueError(f"Expected {model.data_dim} finite spin means in {path}")
+    if args.compute_gt_mean and not os.path.exists(path):
+        with open(path, "xb") as f:
+            torch.save(gt_mean.cpu(), f)
     return gt_mean
 
 def main(args):
@@ -186,10 +214,10 @@ def main(args):
 
     plt.clf()
     for temp in temps:
-        plt.plot(rmses[temp], label="{}".format(temp))
-    x_ticks = [0,100, 200, 300, 400, 500]  
-    x_labels = ['0','1000', '2000', '3000', '4000', '5000']
-    plt.xticks(x_ticks, x_labels)
+        steps = np.arange(len(rmses[temp])) * args.viz_every
+        plt.plot(steps, rmses[temp], label="{}".format(temp))
+    if args.n_steps == 5000 and args.viz_every == 10:
+        plt.xticks(range(0, 5001, 1000))
     plt.grid(True)
     plt.xlabel("Steps", fontsize=14)
     plt.ylabel("Log_rmse",fontsize=14)
@@ -230,6 +258,10 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('--save_dir', type=str, default="./figs/ising_sample")
+    reference = parser.add_mutually_exclusive_group()
+    reference.add_argument('--gt_mean_path', help="Original trusted ground-truth tensor")
+    reference.add_argument('--compute_gt_mean', action='store_true',
+                           help="If missing, enumerate all 2^(dim^2) states and cache the mean")
     parser.add_argument('--n_steps', type=int, default=5000)
     parser.add_argument('--n_samples', type=int, default=2)
     parser.add_argument('--n_test_samples', type=int, default=2)
@@ -256,5 +288,7 @@ if __name__ == "__main__":
 
 
     args = parser.parse_args()
+    if args.compute_gt_mean and not 1 <= args.dim <= 5:
+        parser.error("--compute_gt_mean supports dimensions 1 through 5. Supply --gt_mean_path otherwise.")
 
     main(args)

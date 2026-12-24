@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.DS_Store
+
+# Local inputs, checkpoints and experiment outputs
+/DATASETS/
+/datasets/
+/figs/
+/BinaryBNN/data/
+/BinaryBNN/logs/
+/wandb/
+*.pt
+*.pth
